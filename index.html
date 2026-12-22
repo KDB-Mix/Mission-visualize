@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Mission visualize</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Audiowide&display=swap" rel="stylesheet">
+</head>
+<body>
+    <input type="file" name="audioFile" id="file" accept="audio/*">
+    <div id="audio-container">
+        <audio id="audio" class="audio"></audio>
+        <p style="margin: 0 auto 16px auto;">audio file</p>
+        <button class="audio" id="playButton" hidden>
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="white" class="bi bi-caret-right-fill" viewBox="0 0 16 16"> <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/> </svg>
+        </button>
+        <input type="range" min="0" max="100" value="0" id="timeSlider" hidden>
+        <p id="time"></p>
+    </div>
+    <div id="canvas-container">
+        <canvas id="canvas" height="300" width="800"></canvas>
+    </div>
+
+    <script type="module">
+        const file = document.getElementById("file")
+        const audio = document.getElementById("audio")
+        const playButton = document.getElementById("playButton")
+        const timeSlider = document.getElementById("timeSlider")
+        const timeText = document.getElementById("time")
+        const canvas = document.getElementById("canvas")
+        const ctx = canvas.getContext("2d")
+
+        let audioLength = 0
+        let audioTime = 0
+        let isSliding = false
+
+        file.onchange =  () => {
+            if (!file.files.length) return
+            audio.src = URL.createObjectURL(file.files[0])
+            playButton.hidden = false
+            timeSlider.hidden  = false
+            timeText.hidden  = false
+            playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" class="bi bi-caret-right-fill" viewBox="0 0 16 16"> <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/> </svg>`
+            audio.pause()
+        }
+
+        timeSlider.oninput = () => isSliding = true
+
+        timeSlider.onchange = () => {
+            audioLength = audio.duration
+            if (audioLength) audio.currentTime = audioLength * timeSlider.value / 100
+            isSliding = false
+        }
+
+        audio.onpause = () => {
+            playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" class="bi bi-caret-right-fill" viewBox="0 0 16 16"> <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/> </svg>`
+        }
+
+        audio.onplay = () => {
+            playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" class="bi bi-pause-fill" viewBox="0 0 16 16"> <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z"/> </svg>`
+        }
+
+        let audioCtx
+        let analyzer
+        let bassAnalyzer
+        let data
+        let freqData
+
+        audio.onplay = () => {
+            if (!audioCtx){
+                audioCtx = new AudioContext()
+
+                const source = audioCtx.createMediaElementSource(audio)
+                analyzer = audioCtx.createAnalyser()
+
+                source.connect(analyzer)
+                analyzer.connect(audioCtx.destination)
+
+                analyzer.fftSize = 2048
+
+                data = new Uint8Array(analyzer.frequencyBinCount)
+
+                draw()
+            }
+
+            audioCtx.resume()
+        }
+
+        audio.ontimeupdate = () => {
+            audioLength = audio.duration
+            const hour = Math.floor(audio.currentTime / 60 /60)
+            const min = (Math.floor(audio.currentTime / 60) % 60)
+            const sec = (Math.floor(audio.currentTime) % 60).toString().padStart(2, "0")
+
+            timeText.innerHTML = hour > 0? hour + ":" : "" +  hour > 0? min.toString().padStart(2, "0") : min + ":" + sec
+            if (audioLength && !isSliding) timeSlider.value = 100 * audio.currentTime / audioLength
+        }
+
+        function draw(){
+            analyzer.getByteFrequencyData(data)
+            ctx.clearRect(0, 0, canvas.width, canvas.height)
+            const barWidth = canvas.width/data.length
+
+            for (let i = 0; i < data.length; i++){
+                const height = Math.ceil(data[i] /2)
+
+                if (i > 680) ctx.fillStyle = "red"
+                else ctx.fillStyle = "white"
+
+                ctx.fillRect(
+                    i * barWidth,
+                    Math.ceil(canvas.height /2) - height,
+                    barWidth - 1,
+                    height
+                )
+                ctx.fillRect(
+                    i * barWidth,
+                    Math.ceil(canvas.height /2),
+                    barWidth - 1,
+                    height
+                )
+            }
+            requestAnimationFrame(draw)
+        }
+
+        playButton.onclick = () => {
+            if (audio.paused){
+                audio.play()
+                playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" class="bi bi-pause-fill" viewBox="0 0 16 16"> <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z"/> </svg>`
+            }
+            else{
+                audio.pause()
+                playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" class="bi bi-caret-right-fill" viewBox="0 0 16 16"> <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/> </svg>`
+            }
+        }
+    </script>
+</body>
+</html>
