@@ -21,7 +21,7 @@
         <p id="time"></p>
     </div>
     <div id="canvas-container">
-        <canvas id="canvas" height="300" width="800"></canvas>
+        <canvas id="canvas" height="300"></canvas>
     </div>
 
     <script type="module">
@@ -79,7 +79,7 @@
                 source.connect(analyzer)
                 analyzer.connect(audioCtx.destination)
 
-                analyzer.fftSize = 2048
+                analyzer.fftSize = 128
 
                 data = new Uint8Array(analyzer.frequencyBinCount)
 
@@ -107,8 +107,7 @@
             for (let i = 0; i < data.length; i++){
                 const height = Math.ceil(data[i] /2)
 
-                if (i > 680) ctx.fillStyle = "red"
-                else ctx.fillStyle = "white"
+                ctx.fillStyle = "white"
 
                 ctx.fillRect(
                     i * barWidth,
