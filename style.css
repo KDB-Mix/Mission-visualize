@@ -7,11 +7,13 @@ body{
 }
 
 #audio-container{
-    position: relative;
+    position: absolute;
     width: fit-content;
-    margin: 16px auto;
     display: flex;
     flex-direction: column;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
 }
 
 #audio{
@@ -19,11 +21,17 @@ body{
 }
 
 #canvas-container{
+    aspect-ratio: 1/1;
     position: relative;
-    width: fit-content;
     margin: 16px auto;
-    width: 95%;
-    max-width: 1600px;
+    width: 95vw;
+    max-width: 1000px;
+    max-height: 1000px;
+}
+
+#canvas {
+    position: absolute;
+    inset: 0;
 }
 
 #playButton{
@@ -38,7 +46,7 @@ body{
 }
 
 #timeSlider{
-    width: 200px;
+    width: 100px;
 }
 
 #time{
